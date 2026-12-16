@@ -123,6 +123,19 @@ if (command === 'add') {
   item.title = newTitle.trim();
   saveData(data);
   console.log(`Đã đổi tên #${item.id}: ${item.title}`);
+} else if (command === 'delete') {
+  const id = parsePositiveId(args[0]);
+  if (id === null) {
+    fail('Số việc không hợp lệ.');
+  }
+  const data = loadData();
+  const idx = data.items.findIndex(t => t.id === id);
+  if (idx === -1) {
+    fail(`Không tìm thấy việc #${id}.`);
+  }
+  const [removed] = data.items.splice(idx, 1);
+  saveData(data);
+  console.log(`Đã xóa #${removed.id}: ${removed.title}`);
 } else {
-  fail('Lệnh không hợp lệ. Dùng: add, list, done, rename.');
+  fail('Lệnh không hợp lệ. Dùng: add, list, done, rename, delete.');
 }
