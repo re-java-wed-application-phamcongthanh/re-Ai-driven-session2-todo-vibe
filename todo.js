@@ -36,16 +36,47 @@ function parsePositiveId(raw) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+function isValidDateString(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return false;
+  }
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() + 1 === m &&
+    dt.getUTCDate() === d
+  );
+}
+
 const [, , command, ...args] = process.argv;
 
 if (command === 'add') {
   const title = args[0];
-  if (typeof title !== 'string' || title.trim() === '') {
+  if (typeof title !== 'string' || title.trim() === '' || title === '--due') {
     fail('Tên việc không được rỗng.');
+  }
+  let due = null;
+  if (args.length > 1) {
+    if (args[1] === '--due') {
+      const dueArg = args[2];
+      if (!isValidDateString(dueArg) || args.length > 3) {
+        fail('Ngày hạn không hợp lệ. Dùng định dạng YYYY-MM-DD.');
+      }
+      due = dueArg;
+    } else {
+      fail('Tham số không hợp lệ.');
+    }
   }
   const cleanTitle = title.trim();
   const data = loadData();
   const item = { id: data.nextId, title: cleanTitle, done: false };
+  if (due !== null) {
+    item.due = due;
+  }
   data.nextId += 1;
   data.items.push(item);
   saveData(data);
@@ -58,7 +89,8 @@ if (command === 'add') {
     const sorted = [...data.items].sort((a, b) => a.id - b.id);
     for (const item of sorted) {
       const mark = item.done ? 'x' : ' ';
-      console.log(`#${item.id} [${mark}] ${item.title}`);
+      const dueSuffix = item.due ? ` (hạn ${item.due})` : '';
+      console.log(`#${item.id} [${mark}] ${item.title}${dueSuffix}`);
     }
   }
 } else if (command === 'done') {
